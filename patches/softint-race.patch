@@ -1,0 +1,75 @@
+--- a/hw/sparc64/sparc64.c	2026-12-29 18:11:09.068945557 +0500
++++ b/hw/sparc64/sparc64.c	2026-12-29 18:11:09.101167590 +0500
+@@ -144,7 +144,7 @@
+         trace_sparc64_cpu_tick_irq_fire();
+     }
+ 
+-    env->softint |= SOFTINT_TIMER;
++    qatomic_or(&env->softint, SOFTINT_TIMER);
+     cpu_kick_irq(cpu);
+ }
+ 
+@@ -162,7 +162,7 @@
+         trace_sparc64_cpu_stick_irq_fire();
+     }
+ 
+-    env->softint |= SOFTINT_STIMER;
++    qatomic_or(&env->softint, SOFTINT_STIMER);
+     cpu_kick_irq(cpu);
+ }
+ 
+@@ -180,7 +180,7 @@
+         trace_sparc64_cpu_hstick_irq_fire();
+     }
+ 
+-    env->softint |= SOFTINT_STIMER;
++    qatomic_or(&env->softint, SOFTINT_STIMER);
+     cpu_kick_irq(cpu);
+ }
+ 
+--- a/target/sparc/int64_helper.c	2026-12-29 18:11:09.065914044 +0500
++++ b/target/sparc/int64_helper.c	2026-12-29 18:11:09.101167590 +0500
+@@ -273,10 +273,9 @@
+     return &env->ts[env->tl & MAXTL_MASK];
+ }
+ 
+-static bool do_modify_softint(CPUSPARCState *env, uint32_t value)
++static bool softint_modified(CPUSPARCState *env, uint32_t old, uint32_t value)
+ {
+-    if (env->softint != value) {
+-        env->softint = value;
++    if (old != value) {
+ #if !defined(CONFIG_USER_ONLY)
+         if (cpu_interrupts_enabled(env)) {
+             bql_lock();
+@@ -291,21 +290,27 @@
+ 
+ void helper_set_softint(CPUSPARCState *env, uint64_t value)
+ {
+-    if (do_modify_softint(env, env->softint | (uint32_t)value)) {
++    uint32_t old = qatomic_fetch_or(&env->softint, (uint32_t)value);
++
++    if (softint_modified(env, old, old | (uint32_t)value)) {
+         trace_int_helper_set_softint(env->softint);
+     }
+ }
+ 
+ void helper_clear_softint(CPUSPARCState *env, uint64_t value)
+ {
+-    if (do_modify_softint(env, env->softint & (uint32_t)~value)) {
++    uint32_t old = qatomic_fetch_and(&env->softint, (uint32_t)~value);
++
++    if (softint_modified(env, old, old & (uint32_t)~value)) {
+         trace_int_helper_clear_softint(env->softint);
+     }
+ }
+ 
+ void helper_write_softint(CPUSPARCState *env, uint64_t value)
+ {
+-    if (do_modify_softint(env, (uint32_t)value)) {
++    uint32_t old = qatomic_xchg(&env->softint, (uint32_t)value);
++
++    if (softint_modified(env, old, (uint32_t)value)) {
+         trace_int_helper_write_softint(env->softint);
+     }
+ }

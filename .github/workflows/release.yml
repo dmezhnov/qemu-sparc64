@@ -1,0 +1,35 @@
+name: Release
+
+on:
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: 'The new release: v<version of QEMU>-<number>'
+                type: string
+                required: true
+
+permissions:
+    contents: write
+
+concurrency: release
+
+jobs:
+    release:
+        name: Build and release
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Build
+              run: sudo ./build.sh out
+
+            - name: Release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ inputs.tag }}
+              run: |
+                  (cd out && sha512sum -- *) | tee SHA512SUMS
+                  gh release create "$TAG" out/* SHA512SUMS --target "$GITHUB_SHA" --title "$TAG" \
+                      --notes 'The program for Linux x86_64, and the sources of its QEMU. The patches are in the repository.'
