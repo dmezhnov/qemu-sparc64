@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds qemu-system-sparc64 with the patches of patches/ on Ubuntu 24.04 (x86_64), as root.
 # Usage: ./build.sh <outdir>
-# Writes <outdir>/qemu-<version>-sparc64-noble.tar.zst
+# Writes <outdir>/qemu-sparc64-noble.tar.zst
 # (the program and its data) and the sources, <outdir>/qemu-<version>.tar.xz. The layout:
 #   qemu10-sparc64/bin/qemu-system-sparc64
 #   qemu10-sparc64/share/qemu/{openbios-sparc64,efi-e1000.rom,keymaps/}
@@ -44,5 +44,5 @@ mkdir -p "$tree/bin" "$tree/share/qemu"
 cp "$work/install/bin/qemu-system-sparc64" "$tree/bin/"
 cp -r "$work/install/share/qemu/"{openbios-sparc64,efi-e1000.rom,keymaps} "$tree/share/qemu/"
 "$tree/bin/qemu-system-sparc64" --version
-tar --zstd -cf "$out/qemu-$QEMU_VERSION-sparc64-noble.tar.zst" -C "$work/pkg" qemu10-sparc64
-sha512sum "$out/qemu-$QEMU_VERSION-sparc64-noble.tar.zst"
+tar --zstd -cf "$out/qemu-sparc64-noble.tar.zst" -C "$work/pkg" qemu10-sparc64
+sha512sum "$out/qemu-sparc64-noble.tar.zst"
