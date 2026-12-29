@@ -10,7 +10,7 @@
 set -euo pipefail
 
 # renovate: datasource=github-tags depName=qemu/qemu extractVersion=^v(?<version>.+)$
-QEMU_VERSION=10.2.3
+QEMU_VERSION=10.2.4
 
 here="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "${1:?usage: build.sh <outdir>}"
